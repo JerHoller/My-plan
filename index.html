@@ -66,7 +66,7 @@ const PLAN=[
 {id:"upper-a",name:"Upper A",tag:"Strength",color:C.blue,emoji:"💪",time:"55–65 min",blocks:[
  [X("Cable Chest Press",4,4,6,150,5,"Neutral grip handles, shoulder blades pinned back, press out without locking elbows hard."),
   X("Cable Row (neutral grip)",4,4,6,150,5,"Sit tall, pull to lower ribs, squeeze shoulder blades, 2-sec return."),
-  X("Seated DB Shoulder Press (neutral grip)",3,6,8,90,2.5,"Palms facing in, ribs down, don't shrug."),
+  X("Seated DB Shoulder Press",3,6,8,90,2.5,"Press with palms facing slightly inward (neutral grip). Don't shrug, keep traps down."),
   X("Lat Pulldown (neutral grip)",3,6,8,90,5,"Lead with elbows to upper chest, no swinging."),
   X("DB Hammer Curl",2,8,10,60,2.5,"Palms facing each other, elbows pinned."),
   X("Cable Tricep Pushdown (rope)",2,8,10,60,5,"Spread the rope at the bottom, full lockout.")],
@@ -121,12 +121,12 @@ const PLAN=[
   X("Cross-Body Cable Tricep Extension",3,12,15,60,2.5,"Pull across the body, full lockout.")]
 ]},
 {id:"lower-b",name:"Lower B",tag:"Hypertrophy",color:C.red,emoji:"🦵",time:"50–60 min",blocks:[
- [X("Leg Press",4,10,12,120,10,"Feet shoulder width, mid-high, never lock hard."),
-  X("Cable Pull-Through",3,10,12,90,5,"Hinge from hips, squeeze glutes at top."),
-  X("DB Reverse Lunge",3,10,12,90,2.5,"Step back (easy on knees), torso tall."),
-  X("Lying Leg Curl",3,10,12,90,5,"Control the lowering."),
-  X("Leg Extension",3,12,15,60,5,"Light, slow, no locking out hard."),
-  X("Seated Calf Raise",3,12,15,60,5,"Deep stretch, full squeeze.")],
+ [X("Leg Press (10–12 rep focus)",4,10,12,90,10,"Lighter than A day. Feel the quad squeeze at the top. Pause 1 second before each rep."),
+  X("Barbell Hip Thrust",4,10,12,90,10,"Upper back on bench, padded bar across hips. Drive through heels, squeeze glutes at the top, chin tucked."),
+  X("Reverse Lunge (DB)",3,12,12,90,2.5,"Step BACK, not forward. Rear knee lowers to just above the floor. Front shin stays vertical. 12 per leg."),
+  X("Leg Extension",3,12,15,60,5,"Knees at the machine's pivot point. Full extension with a 1-sec squeeze at the top."),
+  X("Lying or Seated Leg Curl",3,12,15,60,5,"Full range. Toes toward shin to increase hamstring activation."),
+  X("Seated Calf Raise",3,15,20,60,5,"Slow and full range. Genuine stretch at the bottom, don't bounce.")],
  [X("Hack Squat (10–12 rep focus)",4,10,12,120,10,"Heels elevated, smooth tempo."),
   X("Cable Pull-Through",3,10,12,90,5,"Hips back, glute squeeze."),
   X("Low Box Step-Up (DB)",3,10,12,90,2.5,"Low box only, drive through the whole foot."),
@@ -152,7 +152,7 @@ const LEGACY_V3={
  "upper-b":["Incline DB Press","Cable Row (wide grip)","Cable Lateral Raise","Chest-Supported DB Row","Incline DB Curl","Cable Tricep Pushdown (rope)"]
 };
 
-const SCHEDULE=[["Sun","Rest + morning routine",null],["Mon","Upper A","upper-a"],["Tue","Lower A","lower-a"],["Wed","Rest / walk",null],["Thu","Rest / walk",null],["Fri","Upper B","upper-b"],["Sat","Lower B","lower-b"]];
+const SCHEDULE=[["Sun","Full rest — sleep & recover",null],["Mon","Upper A","upper-a"],["Tue","Lower A","lower-a"],["Wed","Rest (optional cardio walk)",null],["Thu","Upper B","upper-b"],["Fri","Lower B","lower-b"],["Sat","Rest (optional cardio walk)",null]];
 
 /* ---------- data: migration (never drops history) ---------- */
 function initLogs(){
@@ -250,8 +250,10 @@ const volume=s=>(s.sets||[]).reduce((t,ex)=>t+(ex||[]).filter(x=>x.done).reduce(
 function blockIdx(logs,bk,wid){
   const o=bk.override&&bk.override[wid];
   if(o!=null) return o;
-  return Math.floor(normalOf(logs,wid).length/ROT)%3;
+  const base=(bk.base&&bk.base[wid])||0;
+  return Math.floor(Math.max(0,normalOf(logs,wid).length-base)/ROT)%3;
 }
+const rotCount=(logs,bk,wid)=>Math.max(0,normalOf(logs,wid).length-((bk.base&&bk.base[wid])||0));
 function deloadStatus(logs,dl){
   const sess=allSessions(logs);
   const lastD=Math.max(dl.endedTs||0,...sess.filter(s=>s.deload).map(s=>s.ts),0);
@@ -421,9 +423,9 @@ function Home({logs,bk,dl,ds,startLog,setDl,tagDeload,setView}){
           <Btn style={{flex:1}} onClick={()=>setOpen(isOpen?null:p.id)}>{isOpen?"Hide":"View plan"}</Btn>
         </div>
         {isOpen&&<div style={{marginTop:10,display:"flex",flexDirection:"column",gap:8}}>
-          {exs.map((ex,i)=>{const t=targetFor(logs,p.id,ex);return <div key={i} style={{background:C.input,borderRadius:10,padding:"8px 10px"}}>
+          {exs.map((ex,i)=>{const t=targetFor(logs,p.id,ex), dt=dl.active?deloadTarget(logs,p.id,ex):null;return <div key={i} style={{background:C.input,borderRadius:10,padding:"8px 10px"}}>
             <div style={{fontWeight:700,fontSize:14}}>{ex.n}</div>
-            <div style={{fontSize:12,color:C.muted}}>{ex.s}×{ex.a}–{ex.b} · {t?`target ${fmtW(t.w)} lb × ${t.reps}+`:"no history"}</div>
+            <div style={{fontSize:12,color:C.muted}}>{ex.s}×{ex.a}–{ex.b} · {dt?`deload ${fmtW(dt.w)} lb × ${dt.reps}, ${dt.sets} sets`:t?`target ${fmtW(t.w)} lb × ${t.reps}+`:"no history"}</div>
           </div>;})}
         </div>}
       </div>;})}
@@ -432,14 +434,14 @@ function Home({logs,bk,dl,ds,startLog,setDl,tagDeload,setView}){
 
 /* ---------- morning routine ---------- */
 const MORNING=[
- ["Standing breath & reach",45,"Inhale arms overhead, exhale float them down. Slow."],
- ["Slow neck rolls",40,"Chin toward chest, ear to shoulder. Never force it."],
- ["Shoulder circles & arm swings",40,"Big slow circles, then loose swings side to side."],
- ["Standing cat-cow",45,"Hands on thighs, round and arch the spine. Wrist-friendly."],
- ["Tai chi cloud hands",60,"Shift weight side to side, hands float past your face."],
- ["Hip circles",45,"Hands on hips, big slow circles each way."],
- ["Gentle shake-out",45,"Soft knees, bounce lightly, shake arms and legs (lymph flow)."],
- ["Forward fold & deep breaths",60,"Hang loose, knees soft, long breaths in through the nose."]
+ ["🌬️ Diaphragmatic Breathing",90,"Lie flat on your back, knees bent, feet on floor. One hand on chest, one on belly. Breathe in through your nose for 4 counts — only your belly hand should rise. Exhale slowly through your mouth for 6 counts. Cue: Chest stays still. Only the belly moves."],
+ ["🌀 Supine Spinal Twist",60,"Still on your back. Draw your right knee to your chest, then let it fall across your body to the left. Extend your right arm out and look right. Hold 30 seconds, breathe into the twist. Switch sides. Cue: Keep both shoulders grounded. Let gravity do it."],
+ ["🐱 Cat-Cow Flow",60,"Hands and knees — wrists under shoulders, knees under hips. Inhale: drop belly, lift chest. Exhale: round spine, tuck chin. 8–10 slow cycles. If wrists hurt, use fists or forearms. Cue: Lead from your pelvis, not your neck."],
+ ["🙏 Child's Pose with Lat Reach",45,"From hands and knees, sink hips back toward heels. Walk hands forward and to the left — feel the right lat open. Hold 15–20 sec. Switch sides. Blanket under ankles if needed. Cue: Breathe into whichever side feels tighter."],
+ ["⭕ Seated Hip Circles",60,"Sit cross-legged or in a chair. Slowly circle your torso in large deliberate circles — 5 rotations each way. Imagine stirring something thick with your whole upper body. Cue: Make the circles as wide as comfortable. Eyes can be closed."],
+ ["😮‍💨 Neck & Shoulder Release",60,"Sit tall, feet flat. Drop your right ear toward your right shoulder — gravity only. Hold 20 sec. Roll chin slowly to the left. Switch. Then roll both shoulders backward 5×, forward 5×. Cue: No crunching or forcing. Muscles stay relaxed."],
+ ["🦶 Ankle Circles & Foot Wake-Up",45,"Sit on the edge of bed or floor. Circle ankle 8× each direction. Flex and point 8×. Spread toes wide, hold 3 sec, release. Repeat other foot. Cue: Make the circles as big as your ankle allows."],
+ ["🌊 Standing Sway & Breath",60,"Stand feet hip-width. Close eyes. Sway gently forward and back, side to side — like seaweed. Arms hang loose. After 30 sec, add gentle shoulder shrugs on the breath. Cue: Slower and more natural is better."]
 ];
 function Morning({logs,setLogs}){
   const [i,setI]=useState(-1), [left,setLeft]=useState(0), [paused,setPaused]=useState(false);
@@ -629,7 +631,7 @@ function More({logs,bk,setBk,dl,setDl,ds,theme,setTheme}){
     </div>
     <H>Routine rotation</H>
     <div style={{fontSize:13,color:C.muted,margin:"-4px 2px 10px"}}>Each workout swaps to a fresh set of exercises every {ROT} sessions (~3 months), cycling through 3 blocks. All still wrist/knee/ankle-friendly.</div>
-    {PLAN.map(p=>{const n=normalOf(logs,p.id).length, auto=Math.floor(n/ROT)%3, ov=bk.override&&bk.override[p.id], cur=ov!=null?ov:auto, sel=ov==null?null:ov;
+    {PLAN.map(p=>{const n=rotCount(logs,bk,p.id), auto=Math.floor(n/ROT)%3, ov=bk.override&&bk.override[p.id], cur=ov!=null?ov:auto, sel=ov==null?null:ov;
       return <div key={p.id} style={{...cardS,marginBottom:10}}>
         <div style={{display:"flex",justifyContent:"space-between"}}><b>{p.name}</b><Chip color={p.color}>{BLOCK_NAMES[cur]}{ov!=null?" (manual)":""}</Chip></div>
         <div style={{fontSize:12,color:C.muted,margin:"4px 0 8px"}}>{n%ROT} / {ROT} sessions in this block · next switch in {ROT-(n%ROT)}</div>
@@ -650,7 +652,10 @@ function App(){
   const [theme,setThemeS]=useState(()=>load(THEME_KEY,"dark"));
   const [logs,setLogs]=useState(initLogs);
   const [bw,setBw]=useState(()=>load(BW_KEY,[]));
-  const [bk,setBk]=useState(()=>load(BLOCKS_KEY,{override:{},seen:{}}));
+  const [bk,setBk]=useState(()=>{
+    const b=load(BLOCKS_KEY,{override:{},seen:{}});
+    if(!b.base){ const l=load(LOGS_KEY,{}); b.base={}; WIDS.forEach(w=>{b.base[w]=(l[w]||[]).filter(s=>!s.deload).length;}); b.seen={}; b.override={}; }
+    return b;});
   const [dl,setDl]=useState(()=>load(DELOAD_KEY,{active:false}));
   const [drafts,setDrafts]=useState(()=>load(DRAFT_KEY,{}));
   const [view,setView]=useState("home");
